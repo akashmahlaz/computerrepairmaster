@@ -5,17 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { Button, Badge } from "@/components/mobile"
 import { useCartStore } from "@/store/cart"
-import {
-  ArrowRight,
-  ShoppingCart,
-  Wrench,
-  ShieldCheck,
-  Camera,
-  Landmark,
-  ChevronLeft,
-  ChevronRight,
-  type LucideIcon,
-} from "lucide-react"
+import { ArrowRight, ShoppingCart, Wrench, ShieldCheck, Camera, Landmark, type LucideIcon, Eye } from "lucide-react"
 
 type Slide =
   | {
@@ -97,9 +87,9 @@ const shuffle = <T,>(items: T[]) => {
 
 export function Hero() {
   const [slides, setSlides] = useState<Slide[]>([defaultSlide, ...serviceSlides])
-  const [activeSlide, setActiveSlide] = useState(0)
-  const [autoPlay, setAutoPlay] = useState(true)
+  const [spotlightId, setSpotlightId] = useState(slides[0]?.id || "repair-highlight")
   const { addItem } = useCartStore()
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let isMounted = true
@@ -111,7 +101,10 @@ export function Hero() {
 
         const data = await response.json()
         const products: ProductResponse[] = data?.products ?? []
-        if (!isMounted || products.length === 0) return
+        if (!isMounted || products.length === 0) {
+          setIsLoading(false)
+          return
+        }
 
         const productSlides: Slide[] = products.map((product) => ({
           id: `product-${product._id}`,
@@ -124,9 +117,13 @@ export function Hero() {
           brand: product.brand,
         }))
 
-        setSlides([defaultSlide, ...shuffle([...serviceSlides, ...productSlides])])
+        const allSlides = [defaultSlide, ...shuffle([...serviceSlides, ...productSlides])]
+        setSlides(allSlides)
+        setSpotlightId(allSlides[0]?.id || "repair-highlight")
+        setIsLoading(false)
       } catch (error) {
         console.error("Failed to load featured products", error)
+        setIsLoading(false)
       }
     }
 
@@ -136,30 +133,12 @@ export function Hero() {
     }
   }, [])
 
-  useEffect(() => {
-    if (slides.length <= 1 || !autoPlay) return
-    const interval = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % slides.length)
-    }, 5000)
-    return () => window.clearInterval(interval)
-  }, [slides, autoPlay])
+  const spotlightSlide = useMemo(
+    () => slides.find((s) => s.id === spotlightId) ?? slides[0] ?? defaultSlide,
+    [slides, spotlightId],
+  )
 
-  const currentSlide = useMemo(() => slides[activeSlide] ?? defaultSlide, [slides, activeSlide])
-
-  const goToSlide = (index: number) => {
-    setActiveSlide(index)
-    setAutoPlay(false)
-  }
-
-  const nextSlide = () => {
-    setActiveSlide((prev) => (prev + 1) % slides.length)
-    setAutoPlay(false)
-  }
-
-  const prevSlide = () => {
-    setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length)
-    setAutoPlay(false)
-  }
+  const gridItems = useMemo(() => slides.filter((s) => s.id !== spotlightId), [slides, spotlightId])
 
   const heroServices = [
     { icon: Wrench, label: "Fast Repair" },
@@ -253,89 +232,81 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="relative h-72 sm:h-96 lg:h-[550px] order-1 lg:order-2">
-            <div className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl border border-border/40 bg-background group">
-              {/* Carousel slides */}
-              <div className="relative h-full w-full overflow-hidden">
-                {/* Image Slide - Clean and simple */}
-                {currentSlide.type === "image" && (
-                  <Link href={currentSlide.href} className="block h-full">
-                    <div className="relative h-full w-full overflow-hidden">
+          <div className="relative order-1 lg:order-2">
+            <div className="space-y-4">
+              {/* Large Spotlight Card */}
+              <div className="relative h-72 sm:h-96 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-border/40 group bg-background">
+                {isLoading ? (
+                  <div className="h-full w-full flex items-center justify-center bg-card">
+                    <div className="animate-pulse text-muted-foreground">Loading...</div>
+                  </div>
+                ) : spotlightSlide.type === "image" ? (
+                  <Link href={spotlightSlide.href} className="block h-full">
+                    <div className="relative h-full w-full">
                       <Image
-                        src={currentSlide.image || "/placeholder.svg"}
-                        alt={currentSlide.title}
+                        src={spotlightSlide.image || "/placeholder.svg"}
+                        alt={spotlightSlide.title}
                         fill
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                         priority
                         sizes="(max-width: 768px) 100vw, 50vw"
                       />
-                      {/* Gradient overlay for text readability */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-
-                      {/* Content overlay */}
                       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
                         <div className="rounded-xl sm:rounded-2xl bg-black/40 backdrop-blur-md p-4 sm:p-6 border border-white/10">
-                          <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">{currentSlide.title}</h3>
+                          <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">{spotlightSlide.title}</h3>
                           <p className="text-sm sm:text-base text-white/90 mb-4 line-clamp-2">
-                            {currentSlide.description}
+                            {spotlightSlide.description}
                           </p>
                           <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90">
-                            Book Now <ArrowRight className="h-4 w-4" />
+                            Learn More <ArrowRight className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
                     </div>
                   </Link>
-                )}
-
-                {/* Service Slide - Clean icon-based design */}
-                {currentSlide.type === "service" && (
-                  <Link href={currentSlide.href} className="block h-full">
+                ) : spotlightSlide.type === "service" ? (
+                  <Link href={spotlightSlide.href} className="block h-full">
                     <div className="relative h-full w-full bg-gradient-to-br from-primary/10 via-secondary/5 to-background flex flex-col items-center justify-center p-6 sm:p-8">
                       <div
-                        className={`h-20 w-20 sm:h-24 sm:w-24 mb-6 sm:mb-8 rounded-2xl bg-primary/20 flex items-center justify-center ${currentSlide.accent} transition-transform group-hover:scale-110`}
+                        className={`h-20 w-20 sm:h-24 sm:w-24 mb-6 sm:mb-8 rounded-2xl bg-primary/20 flex items-center justify-center ${spotlightSlide.accent} transition-transform group-hover:scale-110`}
                       >
-                        <currentSlide.icon className="h-10 w-10 sm:h-12 sm:w-12" />
+                        <spotlightSlide.icon className="h-10 w-10 sm:h-12 sm:w-12" />
                       </div>
-                      <h3 className="text-2xl sm:text-3xl font-bold text-center mb-4">{currentSlide.title}</h3>
+                      <h3 className="text-2xl sm:text-3xl font-bold text-center mb-4">{spotlightSlide.title}</h3>
                       <p className="text-base sm:text-lg text-muted-foreground text-center max-w-sm leading-relaxed">
-                        {currentSlide.description}
+                        {spotlightSlide.description}
                       </p>
                     </div>
                   </Link>
-                )}
-
-                {/* Product Slide - Clean product focus */}
-                {currentSlide.type === "product" && (
+                ) : (
                   <div className="h-full flex flex-col bg-background">
                     <Link
-                      href={currentSlide.href}
+                      href={spotlightSlide.href}
                       className="flex-1 relative group overflow-hidden bg-gradient-to-br from-card to-card/50 flex items-center justify-center"
                     >
-                      {currentSlide.image ? (
+                      {spotlightSlide.image ? (
                         <Image
-                          src={currentSlide.image || "/placeholder.svg"}
-                          alt={currentSlide.title}
+                          src={spotlightSlide.image || "/placeholder.svg"}
+                          alt={spotlightSlide.title}
                           fill
-                          className="object-contain p-6 sm:p-8 transition-transform duration-700 group-hover:scale-110"
+                          className="object-contain p-6 sm:p-8 transition-transform duration-500 group-hover:scale-110"
                           sizes="(max-width: 768px) 100vw, 50vw"
                         />
                       ) : (
                         <div className="text-6xl sm:text-7xl opacity-20">🖥️</div>
                       )}
                     </Link>
-
-                    {/* Product info */}
                     <div className="bg-gradient-to-t from-background to-background/80 p-4 sm:p-6 space-y-3 border-t border-border/40">
                       <div>
                         <Badge variant="outline" className="text-xs mb-2">
-                          {currentSlide.brand}
+                          {spotlightSlide.brand}
                         </Badge>
-                        <h3 className="text-lg sm:text-xl font-bold line-clamp-2">{currentSlide.title}</h3>
+                        <h3 className="text-lg sm:text-xl font-bold line-clamp-2">{spotlightSlide.title}</h3>
                       </div>
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl sm:text-3xl font-bold text-primary">
-                          ₹{Math.floor(currentSlide.price).toLocaleString("en-IN")}
+                          ₹{Math.floor(spotlightSlide.price).toLocaleString("en-IN")}
                         </span>
                       </div>
                       <Button
@@ -344,11 +315,11 @@ export function Hero() {
                           e.preventDefault()
                           addItem(
                             {
-                              id: currentSlide.id,
-                              name: currentSlide.title,
-                              price: currentSlide.price,
-                              image: currentSlide.image,
-                              brand: currentSlide.brand,
+                              id: spotlightSlide.id,
+                              name: spotlightSlide.title,
+                              price: spotlightSlide.price,
+                              image: spotlightSlide.image,
+                              brand: spotlightSlide.brand,
                               category: "product",
                             },
                             1,
@@ -363,44 +334,60 @@ export function Hero() {
                 )}
               </div>
 
-              {slides.length > 1 && (
-                <>
-                  {/* Arrow buttons */}
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 auto-rows-max">
+                {gridItems.map((slide) => (
                   <button
-                    onClick={prevSlide}
-                    onMouseEnter={() => setAutoPlay(false)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 text-white p-2 sm:p-3 rounded-full transition-all opacity-0 group-hover:opacity-100"
-                    aria-label="Previous slide"
+                    key={slide.id}
+                    onClick={() => setSpotlightId(slide.id)}
+                    className="group relative aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 border-border/40 hover:border-primary/60 transition-all duration-300 bg-card/50 cursor-pointer hover:shadow-lg"
                   >
-                    <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-                  </button>
-                  <button
-                    onClick={nextSlide}
-                    onMouseEnter={() => setAutoPlay(false)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 text-white p-2 sm:p-3 rounded-full transition-all opacity-0 group-hover:opacity-100"
-                    aria-label="Next slide"
-                  >
-                    <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
-                  </button>
+                    {/* Image Container */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-card to-card/50">
+                      {slide.type === "image" && (
+                        <Image
+                          src={slide.image || "/placeholder.svg"}
+                          alt={slide.title}
+                          fill
+                          className="object-cover transition-transform duration-300 group-hover:scale-110"
+                          sizes="(max-width: 768px) 50vw, 33vw"
+                        />
+                      )}
+                      {slide.type === "service" && (
+                        <div className="h-full w-full flex items-center justify-center">
+                          <div
+                            className={`${slide.accent} text-2xl sm:text-3xl transition-transform group-hover:scale-125`}
+                          >
+                            <slide.icon className="h-8 w-8 sm:h-10 sm:w-10" />
+                          </div>
+                        </div>
+                      )}
+                      {slide.type === "product" && slide.image && (
+                        <Image
+                          src={slide.image || "/placeholder.svg"}
+                          alt={slide.title}
+                          fill
+                          className="object-contain p-3 transition-transform duration-300 group-hover:scale-110"
+                          sizes="(max-width: 768px) 50vw, 33vw"
+                        />
+                      )}
+                      {slide.type === "product" && !slide.image && (
+                        <div className="h-full w-full flex items-center justify-center text-4xl opacity-20">🖥️</div>
+                      )}
+                    </div>
 
-                  {/* Indicators */}
-                  <div className="absolute -bottom-14 sm:-bottom-16 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background/80 backdrop-blur-lg px-4 py-2 rounded-full border border-border/50 shadow-lg">
-                    {slides.map((slide, index) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        onClick={() => goToSlide(index)}
-                        className={`transition-all duration-300 rounded-full ${
-                          index === activeSlide
-                            ? "w-6 sm:w-8 h-2 bg-primary shadow-lg"
-                            : "w-2 h-2 bg-muted hover:bg-muted-foreground/50"
-                        }`}
-                        aria-label={`Show slide ${index + 1}`}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
+                    {/* Overlay on hover */}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-2">
+                      <Eye className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                      <span className="text-sm sm:text-base font-semibold text-white">View</span>
+                    </div>
+
+                    {/* Selected indicator */}
+                    {spotlightId === slide.id && (
+                      <div className="absolute inset-0 border-2 sm:border-3 border-primary rounded-lg sm:rounded-xl" />
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
