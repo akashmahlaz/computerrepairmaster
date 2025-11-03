@@ -5,7 +5,17 @@ import Image from "next/image"
 import Link from "next/link"
 import { Button, Badge } from "@/components/mobile"
 import { useCartStore } from "@/store/cart"
-import { ArrowRight, ShoppingCart, Wrench, ShieldCheck, Camera, Landmark, type LucideIcon } from "lucide-react"
+import {
+  ArrowRight,
+  ShoppingCart,
+  Wrench,
+  ShieldCheck,
+  Camera,
+  Landmark,
+  ChevronLeft,
+  ChevronRight,
+  type LucideIcon,
+} from "lucide-react"
 
 type Slide =
   | {
@@ -88,6 +98,7 @@ const shuffle = <T,>(items: T[]) => {
 export function Hero() {
   const [slides, setSlides] = useState<Slide[]>([defaultSlide, ...serviceSlides])
   const [activeSlide, setActiveSlide] = useState(0)
+  const [autoPlay, setAutoPlay] = useState(true)
   const { addItem } = useCartStore()
 
   useEffect(() => {
@@ -126,14 +137,35 @@ export function Hero() {
   }, [])
 
   useEffect(() => {
-    if (slides.length <= 1) return
+    if (slides.length <= 1 || !autoPlay) return
     const interval = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % slides.length)
-    }, 6000)
+    }, 5000)
     return () => window.clearInterval(interval)
-  }, [slides])
+  }, [slides, autoPlay])
 
   const currentSlide = useMemo(() => slides[activeSlide] ?? defaultSlide, [slides, activeSlide])
+
+  const goToSlide = (index: number) => {
+    setActiveSlide(index)
+    setAutoPlay(false)
+  }
+
+  const nextSlide = () => {
+    setActiveSlide((prev) => (prev + 1) % slides.length)
+    setAutoPlay(false)
+  }
+
+  const prevSlide = () => {
+    setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length)
+    setAutoPlay(false)
+  }
+
+  const heroServices = [
+    { icon: Wrench, label: "Fast Repair" },
+    { icon: ShieldCheck, label: "Expert Support" },
+    { icon: Camera, label: "CCTV Setup" },
+  ]
 
   return (
     <section className="relative pt-32 sm:pt-40 pb-16 sm:pb-20 lg:pb-24 bg-gradient-to-b from-background via-background to-secondary/5 overflow-hidden">
@@ -145,7 +177,7 @@ export function Hero() {
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-h-auto lg:min-h-[70vh]">
-          {/* Content Section - Shows second on mobile, first on desktop */}
+          {/* Content Section */}
           <div className="space-y-6 sm:space-y-8 order-2 lg:order-1">
             <div className="space-y-4">
               <Badge
@@ -162,6 +194,21 @@ export function Hero() {
                 Expert computer repairs, custom builds, and digital solutions. We keep your technology running smoothly
                 with professional expertise and genuine care.
               </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 py-4">
+              {heroServices.map((service, idx) => {
+                const Icon = service.icon
+                return (
+                  <div
+                    key={idx}
+                    className="flex flex-col items-center text-center p-3 sm:p-4 rounded-lg bg-card/50 border border-border/40 hover:border-primary/50 transition-all"
+                  >
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary mb-2" />
+                    <span className="text-xs sm:text-sm font-semibold text-foreground">{service.label}</span>
+                  </div>
+                )
+              })}
             </div>
 
             {/* CTA Buttons */}
@@ -188,7 +235,7 @@ export function Hero() {
               </Link>
             </div>
 
-            {/* Stats Grid - Improved mobile spacing */}
+            {/* Stats Grid */}
             <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4">
               {[
                 { label: "Happy Clients", value: "2K+" },
@@ -207,125 +254,154 @@ export function Hero() {
           </div>
 
           <div className="relative h-72 sm:h-96 lg:h-[550px] order-1 lg:order-2">
-            <div className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl border border-border/40 bg-gradient-to-br from-card via-background to-card backdrop-blur-xl group">
-              {/* Image Slide */}
-              {currentSlide.type === "image" && (
-                <Link href={currentSlide.href} className="block h-full group">
-                  <div className="relative h-full w-full overflow-hidden rounded-2xl sm:rounded-3xl">
-                    <Image
-                      src={currentSlide.image || "/placeholder.svg"}
-                      alt={currentSlide.title}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      priority
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-
-                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-                      <div className="rounded-xl sm:rounded-2xl bg-black/50 backdrop-blur-md p-4 sm:p-6 border border-white/10 shadow-xl">
-                        <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">{currentSlide.title}</h3>
-                        <p className="text-sm sm:text-base text-white/90 mb-4">{currentSlide.description}</p>
-                        <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90">
-                          Book Now <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              )}
-
-              {/* Service Slide */}
-              {currentSlide.type === "service" && (
-                <Link href={currentSlide.href} className="block h-full group">
-                  <div className="relative h-full w-full bg-gradient-to-br from-primary/15 to-secondary/15 flex flex-col items-center justify-center p-6 sm:p-8">
-                    <div
-                      className={`h-16 w-16 sm:h-20 sm:w-20 mb-4 sm:mb-6 rounded-2xl bg-primary/20 flex items-center justify-center ${currentSlide.accent} transition-transform group-hover:scale-110`}
-                    >
-                      <currentSlide.icon className="h-8 w-8 sm:h-10 sm:w-10" />
-                    </div>
-                    <h3 className="text-2xl sm:text-3xl font-bold text-center mb-3">{currentSlide.title}</h3>
-                    <p className="text-base sm:text-lg text-muted-foreground text-center max-w-sm">
-                      {currentSlide.description}
-                    </p>
-                  </div>
-                </Link>
-              )}
-
-              {/* Product Slide */}
-              {currentSlide.type === "product" && (
-                <div className="h-full flex flex-col">
-                  <Link href={currentSlide.href} className="flex-1 relative group overflow-hidden">
-                    {currentSlide.image ? (
+            <div className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl border border-border/40 bg-background group">
+              {/* Carousel slides */}
+              <div className="relative h-full w-full overflow-hidden">
+                {/* Image Slide - Clean and simple */}
+                {currentSlide.type === "image" && (
+                  <Link href={currentSlide.href} className="block h-full">
+                    <div className="relative h-full w-full overflow-hidden">
                       <Image
                         src={currentSlide.image || "/placeholder.svg"}
                         alt={currentSlide.title}
                         fill
-                        className="object-contain p-4 sm:p-6 transition-transform duration-700 group-hover:scale-110"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        priority
                         sizes="(max-width: 768px) 100vw, 50vw"
                       />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-5xl sm:text-6xl opacity-20">
-                        🖥️
-                      </div>
-                    )}
-                  </Link>
+                      {/* Gradient overlay for text readability */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
 
-                  <div className="bg-gradient-to-t from-background to-background/80 p-4 sm:p-6 space-y-3">
-                    <div>
-                      <Badge variant="outline" className="text-xs mb-2">
-                        {currentSlide.brand}
-                      </Badge>
-                      <h3 className="text-lg sm:text-xl font-bold line-clamp-2">{currentSlide.title}</h3>
+                      {/* Content overlay */}
+                      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
+                        <div className="rounded-xl sm:rounded-2xl bg-black/40 backdrop-blur-md p-4 sm:p-6 border border-white/10">
+                          <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">{currentSlide.title}</h3>
+                          <p className="text-sm sm:text-base text-white/90 mb-4 line-clamp-2">
+                            {currentSlide.description}
+                          </p>
+                          <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90">
+                            Book Now <ArrowRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl sm:text-3xl font-bold text-primary">
-                        ₹{Math.floor(currentSlide.price).toLocaleString("en-IN")}
-                      </span>
+                  </Link>
+                )}
+
+                {/* Service Slide - Clean icon-based design */}
+                {currentSlide.type === "service" && (
+                  <Link href={currentSlide.href} className="block h-full">
+                    <div className="relative h-full w-full bg-gradient-to-br from-primary/10 via-secondary/5 to-background flex flex-col items-center justify-center p-6 sm:p-8">
+                      <div
+                        className={`h-20 w-20 sm:h-24 sm:w-24 mb-6 sm:mb-8 rounded-2xl bg-primary/20 flex items-center justify-center ${currentSlide.accent} transition-transform group-hover:scale-110`}
+                      >
+                        <currentSlide.icon className="h-10 w-10 sm:h-12 sm:w-12" />
+                      </div>
+                      <h3 className="text-2xl sm:text-3xl font-bold text-center mb-4">{currentSlide.title}</h3>
+                      <p className="text-base sm:text-lg text-muted-foreground text-center max-w-sm leading-relaxed">
+                        {currentSlide.description}
+                      </p>
                     </div>
-                    <Button
-                      className="w-full h-10 sm:h-12 gap-2"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        addItem(
-                          {
-                            id: currentSlide.id,
-                            name: currentSlide.title,
-                            price: currentSlide.price,
-                            image: currentSlide.image,
-                            brand: currentSlide.brand,
-                            category: "product",
-                          },
-                          1,
-                        )
-                      }}
+                  </Link>
+                )}
+
+                {/* Product Slide - Clean product focus */}
+                {currentSlide.type === "product" && (
+                  <div className="h-full flex flex-col bg-background">
+                    <Link
+                      href={currentSlide.href}
+                      className="flex-1 relative group overflow-hidden bg-gradient-to-br from-card to-card/50 flex items-center justify-center"
                     >
-                      <ShoppingCart className="h-4 w-4" />
-                      Add to Cart
-                    </Button>
+                      {currentSlide.image ? (
+                        <Image
+                          src={currentSlide.image || "/placeholder.svg"}
+                          alt={currentSlide.title}
+                          fill
+                          className="object-contain p-6 sm:p-8 transition-transform duration-700 group-hover:scale-110"
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                        />
+                      ) : (
+                        <div className="text-6xl sm:text-7xl opacity-20">🖥️</div>
+                      )}
+                    </Link>
+
+                    {/* Product info */}
+                    <div className="bg-gradient-to-t from-background to-background/80 p-4 sm:p-6 space-y-3 border-t border-border/40">
+                      <div>
+                        <Badge variant="outline" className="text-xs mb-2">
+                          {currentSlide.brand}
+                        </Badge>
+                        <h3 className="text-lg sm:text-xl font-bold line-clamp-2">{currentSlide.title}</h3>
+                      </div>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-2xl sm:text-3xl font-bold text-primary">
+                          ₹{Math.floor(currentSlide.price).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <Button
+                        className="w-full h-10 sm:h-12 gap-2"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          addItem(
+                            {
+                              id: currentSlide.id,
+                              name: currentSlide.title,
+                              price: currentSlide.price,
+                              image: currentSlide.image,
+                              brand: currentSlide.brand,
+                              category: "product",
+                            },
+                            1,
+                          )
+                        }}
+                      >
+                        <ShoppingCart className="h-4 w-4" />
+                        Add to Cart
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                )}
+              </div>
+
+              {slides.length > 1 && (
+                <>
+                  {/* Arrow buttons */}
+                  <button
+                    onClick={prevSlide}
+                    onMouseEnter={() => setAutoPlay(false)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 text-white p-2 sm:p-3 rounded-full transition-all opacity-0 group-hover:opacity-100"
+                    aria-label="Previous slide"
+                  >
+                    <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                  <button
+                    onClick={nextSlide}
+                    onMouseEnter={() => setAutoPlay(false)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 text-white p-2 sm:p-3 rounded-full transition-all opacity-0 group-hover:opacity-100"
+                    aria-label="Next slide"
+                  >
+                    <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+
+                  {/* Indicators */}
+                  <div className="absolute -bottom-14 sm:-bottom-16 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background/80 backdrop-blur-lg px-4 py-2 rounded-full border border-border/50 shadow-lg">
+                    {slides.map((slide, index) => (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => goToSlide(index)}
+                        className={`transition-all duration-300 rounded-full ${
+                          index === activeSlide
+                            ? "w-6 sm:w-8 h-2 bg-primary shadow-lg"
+                            : "w-2 h-2 bg-muted hover:bg-muted-foreground/50"
+                        }`}
+                        aria-label={`Show slide ${index + 1}`}
+                      />
+                    ))}
+                  </div>
+                </>
               )}
             </div>
-
-            {/* Indicators */}
-            {slides.length > 1 && (
-              <div className="absolute -bottom-14 sm:-bottom-16 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background/80 backdrop-blur-lg px-4 py-2 rounded-full border border-border/50 shadow-lg">
-                {slides.map((slide, index) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => setActiveSlide(index)}
-                    className={`transition-all duration-300 rounded-full ${
-                      index === activeSlide
-                        ? "w-6 sm:w-8 h-2 bg-primary shadow-lg"
-                        : "w-2 h-2 bg-muted hover:bg-muted-foreground/50"
-                    }`}
-                    aria-label={`Show slide ${index + 1}`}
-                  />
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
